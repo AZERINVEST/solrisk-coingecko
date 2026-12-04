@@ -1,0 +1,16 @@
+{
+  "name": "solrisk-coingecko",
+  "version": "1.0.0",
+  "description": "SolRisk Terminal — Solana Long-Tail Pool & Execution Risk Terminal powered by CoinGecko Onchain API",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.mjs",
+    "build": "node --check src/server.mjs && node --check src/risk-engine.mjs && node --check src/coingecko-client.mjs",
+    "test": "node --test test/risk-engine.test.mjs"
+  },
+  "keywords": ["solana", "coingecko", "defi", "risk", "trading", "slippage"],
+  "license": "MIT",
+  "dependencies": {
+    "dotenv": "^16.4.7"
+  }
+}
