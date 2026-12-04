@@ -3,6 +3,7 @@
 **Superteam × CoinGecko Long Tail Hackathon — Trading & Financial Markets Track**  
 Built completely from scratch (Dec 4, 2026) to answer the track's core question: ***"Are the numbers right, and is the risk handled?"***
 
+🔗 **Live Production App:** https://solrisk-coingecko.onrender.com/  
 > Market & Onchain Pool Data powered by **[CoinGecko API](https://www.coingecko.com/en/api)**
 
 ---
@@ -62,4 +63,12 @@ npm start
 ---
 
 ## 📸 Screenshots
-*(Add 2–4 screenshots from `http://localhost:3080` showing the live Solana scanner, interactive OHLCV chart with hover tooltip, multi-pool slippage table, and SAFE vs BLOCKED verdicts.)*
+
+### 1. Live Solana Pool Scanner, Interactive 48h OHLCV Chart & Multi-Pool Slippage
+![SolRisk Terminal Dashboard](screenshots/01-solrisk-dashboard.jpg)
+
+### 2. Transparent Quantitative Risk Breakdown (Syntax-Highlighted Audit JSON)
+![Risk Audit JSON](screenshots/02-risk-audit-json.png)
+
+### 3. Exportable Decision Log (`+ Log Decision` / `Export JSON`)
+![Decision Log](screenshots/03-decision-log.png)
