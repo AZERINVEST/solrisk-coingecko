@@ -3,8 +3,8 @@
 **Superteam × CoinGecko Long Tail Hackathon — Trading & Financial Markets Track**  
 Built completely from scratch (Dec 4, 2026) to answer the track's core question: ***"Are the numbers right, and is the risk handled?"***
 
-🔗 **Live Production App:** https://solrisk-coingecko.onrender.com/  
-> Market & Onchain Pool Data powered by **[CoinGecko API](https://www.coingecko.com/en/api)**
+🔗 **Live Production App:** https://solrisk-coingecko.onrender.com/ *(Note: hosted on Render Free Tier — first load after idle may take ~30–50s to wake up)*  
+> Data by **[CoinGecko API](https://www.coingecko.com/en/api)**
 
 ---
 

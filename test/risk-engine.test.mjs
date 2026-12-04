@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { computeOhlcvMetrics, estimatePoolExecution, evaluateTokenRisk } from "../src/risk-engine.mjs";
+import { isSanePool } from "../src/coingecko-client.mjs";
 
 test("computeOhlcvMetrics computes exact drawdown and non-zero volatility", () => {
   const ohlcv = [
@@ -58,4 +59,52 @@ test("evaluateTokenRisk blocks thin/concentrated long-tail token and approves de
   });
   assert.equal(safe.verdict, "SAFE_TO_EXECUTE");
   assert.ok(safe.positionSizing.recommendedPositionUsd >= 500);
+});
+
+test("evaluateTokenRisk normalizes FDV/Vol by totalReserveUsd and exempts wSOL infrastructure holders", () => {
+  const sol = evaluateTokenRisk({
+    token: {
+      mint: "So11111111111111111111111111111111111111112",
+      symbol: "SOL",
+      fdvUsd: 900_000_000,
+      totalReserveUsd: 180_000_000,
+      volume24hUsd: 2_800_000_000,
+      top10HolderPct: 60.1269,
+    },
+    topPools: [
+      { poolAddress: "p1", dex: "orca", name: "SOL / USDC", reserveUsd: 16_100_000 },
+      { poolAddress: "p2", dex: "raydium-clmm", name: "SOL / USDC", reserveUsd: 5_110_000 },
+    ],
+    ohlcv: [
+      { ts: 1, close: 100 },
+      { ts: 2, close: 101.2 },
+      { ts: 3, close: 99.8 },
+      { ts: 4, close: 100.9 },
+    ],
+    orderUsd: 1000,
+    accountUsd: 5000,
+    maxAccountRiskPct: 2,
+  });
+
+  assert.equal(sol.verdict, "SAFE_TO_EXECUTE");
+  assert.equal(sol.riskScore, 0);
+  assert.equal(sol.ratios.aggregateLiquidityUsd, 180_000_000);
+  assert.ok(!sol.flags.some((f) => f.code === "WASH_VOLUME_ANOMALY"));
+  assert.ok(!sol.flags.some((f) => f.code === "CONCENTRATED_HOLDERS"));
+  assert.ok(sol.flags.some((f) => f.code === "INFRASTRUCTURE_HOLDERS" && f.detail.includes("60.1%")));
+});
+
+test("isSanePool rejects spoofed $535B pools and one-sided honeypots while keeping real pools", () => {
+  assert.equal(
+    isSanePool({ reserveUsd: 535_408_573_606, volume24hUsd: 43_000_000, txns24hBuys: 25, txns24hSells: 0 }),
+    false
+  );
+  assert.equal(
+    isSanePool({ reserveUsd: 80_000_000, volume24hUsd: 50_000, txns24hBuys: 10, txns24hSells: 8 }),
+    false
+  );
+  assert.equal(
+    isSanePool({ reserveUsd: 16_100_000, volume24hUsd: 45_000_000, txns24hBuys: 1200, txns24hSells: 1150 }),
+    true
+  );
 });

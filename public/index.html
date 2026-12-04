@@ -46,17 +46,23 @@
     .btn {
       background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff;
       border: none; padding: 9px 14px; border-radius: 9px; font-weight: 600;
-      cursor: pointer; font-size: 0.85rem;
+      cursor: pointer; font-size: 0.85rem; white-space: nowrap;
+      text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
     }
-    .btn:hover { filter: brightness(1.09); }
+    .btn:hover:not(:disabled) { filter: brightness(1.09); text-decoration: none; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn.sec { background: var(--panel-2); border: 1px solid var(--border); color: var(--text); }
+    .btn.safe { background: linear-gradient(135deg, #16a34a, #0d9488); }
+    .btn.caution { background: linear-gradient(135deg, #d97706, #b45309); }
+    .btn.blocked { background: #7f1d1d66; border: 1px solid #ef444466; color: #fca5a5; cursor: not-allowed; }
     .controls {
-      display: grid; grid-template-columns: 2.2fr 0.8fr 0.8fr 0.7fr auto; gap: 10px;
+      display: grid; grid-template-columns: 2.2fr 0.85fr 0.85fr 0.75fr auto; gap: 10px;
       background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
       padding: 14px; margin-bottom: 18px; align-items: end;
     }
-    @media (max-width: 900px) { .controls { grid-template-columns: 1fr 1fr; } }
-    label { display: block; font-size: 0.74rem; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    @media (max-width: 960px) { .controls { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 600px) { .controls { grid-template-columns: 1fr; } }
+    label { display: block; font-size: 0.74rem; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
     input {
       width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border);
       padding: 9px 11px; border-radius: 8px; font-size: 0.88rem;
@@ -71,43 +77,48 @@
     .verdict-banner.warn { background: #f59e0b14; border-color: #f59e0b66; }
     .verdict-banner.err { background: #ef444416; border-color: #ef444466; }
     .verdict-title { font-size: 1.05rem; font-weight: 800; }
+    .verdict-right { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
     .score-chip { font-size: 1.35rem; font-weight: 800; font-family: ui-monospace, monospace; }
     .main-grid { display: grid; grid-template-columns: 1.15fr 1.85fr; gap: 18px; margin-bottom: 18px; }
     @media (max-width: 980px) { .main-grid { grid-template-columns: 1fr; } }
     .card {
       background: rgba(14, 22, 40, 0.92); border: 1px solid var(--border);
-      border-radius: 14px; padding: 18px;
+      border-radius: 14px; padding: 18px; min-width: 0;
     }
     .card h2 {
-      margin: 0 0 12px; font-size: 1rem; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      margin: 0 0 12px; font-size: 1rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
     }
     .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
     @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
     .kpi { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
     .kpi .kl { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; }
     .kpi .kv { font-size: 1.05rem; font-weight: 700; font-family: ui-monospace, monospace; margin-top: 3px; }
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
     table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
     th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #1e2d4a88; }
-    th { color: var(--muted); font-weight: 600; font-size: 0.74rem; text-transform: uppercase; }
+    th { color: var(--muted); font-weight: 600; font-size: 0.74rem; text-transform: uppercase; white-space: nowrap; }
     tr.pool-row { cursor: pointer; }
     tr.pool-row:hover { background: #1e293b66; }
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; }
     .flag-list { display: flex; flex-direction: column; gap: 7px; margin-top: 8px; }
     .flag {
-      padding: 8px 11px; border-radius: 8px; font-size: 0.82rem; display: flex; justify-content: space-between; gap: 10px;
+      padding: 8px 11px; border-radius: 8px; font-size: 0.82rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
       background: var(--bg); border: 1px solid var(--border);
     }
     .flag.HIGH { border-color: #ef444455; color: #fca5a5; }
     .flag.MEDIUM { border-color: #f59e0b55; color: #fde68a; }
+    .flag.INFO { border-color: #38bdf844; color: #7dd3fc; }
     .log-box {
       background: #04070f; border: 1px solid var(--border); border-radius: 10px;
       padding: 13px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 0.78rem; max-height: 290px; overflow: auto; white-space: pre-wrap;
+      overflow-wrap: anywhere; word-break: break-word;
     }
     .jk { color: #7dd3fc; } .js { color: #e2e8f0; } .jn { color: #fbbf24; }
     .jb { color: #c084fc; } .jok { color: #4ade80; font-weight: 700; }
     .jwarn { color: #fbbf24; font-weight: 700; } .jerr { color: #f87171; font-weight: 700; }
     .chart-box { background: #04070f; border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 14px; }
+    .model-note { font-size: 0.74rem; color: var(--muted); margin: -4px 0 8px; }
     footer {
       margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--border);
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
@@ -122,7 +133,7 @@
     <header>
       <div class="brand">
         <h1>🛡️ SolRisk Terminal — Solana Pool &amp; Execution Risk</h1>
-        <p>Long-Tail Risk Math, Multi-Pool Slippage Estimator &amp; Volatility Position Sizer · Data powered by <a href="https://www.coingecko.com/en/api" target="_blank">CoinGecko API</a></p>
+        <p>Long-Tail Risk Math, Multi-Pool Slippage Estimator &amp; Volatility Position Sizer · Data by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer">CoinGecko API</a></p>
       </div>
       <div class="header-actions">
         <span class="pill live" id="apiModePill">API: connecting...</span>
@@ -156,7 +167,10 @@
         <div class="verdict-title" id="verdictTitle">Loading live Solana pools from CoinGecko Onchain API...</div>
         <div style="font-size:0.84rem; color:var(--muted);" id="verdictSub">Pick any pool from the scanner or paste a Solana mint address above.</div>
       </div>
-      <div class="score-chip" id="riskScoreChip">-- / 100</div>
+      <div class="verdict-right">
+        <button class="btn sec" id="jupSwapBtn" disabled>Jupiter Guardrail: --</button>
+        <div class="score-chip" id="riskScoreChip">-- / 100</div>
+      </div>
     </div>
 
     <div class="main-grid">
@@ -166,7 +180,7 @@
           <span>📡 Live Solana Pool Scanner</span>
           <button class="btn sec" id="refreshScannerBtn" style="padding:5px 10px; font-size:0.76rem;">↻ Refresh</button>
         </h2>
-        <div style="max-height:540px; overflow:auto;">
+        <div class="table-wrap" style="max-height:540px; overflow:auto;">
           <table>
             <thead>
               <tr><th>Pool</th><th>Liq</th><th>24h Vol</th><th>24h %</th></tr>
@@ -194,18 +208,19 @@
 
         <div class="chart-box" style="position:relative;">
           <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.76rem; color:var(--muted); margin-bottom:6px; gap:8px; flex-wrap:wrap;">
-            <span>48h Hourly OHLCV Price &amp; Volume (Hover to inspect) · CoinGecko Onchain</span>
+            <span>48h Hourly OHLCV Price &amp; Volume (Hover to inspect) · Data by CoinGecko API</span>
             <span id="chartMeta" class="mono">--</span>
           </div>
           <div id="chartTooltip" style="display:none; position:absolute; top:34px; left:14px; background:#0b1326ee; border:1px solid #38bdf866; border-radius:8px; padding:6px 10px; font-size:0.74rem; font-family:ui-monospace,monospace; pointer-events:none; z-index:5;"></div>
           <svg id="ohlcvSvg" viewBox="0 0 680 210" style="width:100%; height:210px; display:block; cursor:crosshair;"></svg>
         </div>
 
-        <h3 style="margin:0 0 8px; font-size:0.88rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.04em;">Multi-Pool Execution Comparison (Constant-Product Impact + Fee)</h3>
-        <div style="overflow:auto; margin-bottom:14px;">
+        <h3 style="margin:0 0 6px; font-size:0.88rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.04em;">Multi-Pool Execution Comparison (x·y=k Est. · 0.30% Assumed Fee)</h3>
+        <div class="model-note">Conservative constant-product upper bound. CLMM pools (Orca/Meteora/Raydium CLMM) can charge 0.01%–0.05%; cross-check live routing via Jupiter Quote above.</div>
+        <div class="table-wrap" style="margin-bottom:14px;">
           <table>
             <thead>
-              <tr><th>DEX / Pool</th><th>Reserve</th><th>Impact</th><th>Total Slippage</th><th>Est. Cost</th></tr>
+              <tr><th>DEX / Pool</th><th>Reserve</th><th>Impact</th><th>Est. Slippage</th><th>Est. Cost</th></tr>
             </thead>
             <tbody id="poolsBody">
               <tr><td colspan="5" style="color:var(--muted);">Run an analysis to compare Solana DEX pools...</td></tr>
@@ -221,7 +236,7 @@
     <div class="card">
       <h2>
         <span>🧾 Transparent Risk Audit &amp; Decision JSON (Exportable)</span>
-        <div style="display:flex; gap:8px;">
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
           <button class="btn sec" id="logDecisionBtn" style="padding:5px 10px; font-size:0.78rem;">+ Log Decision</button>
           <button class="btn sec" id="exportJsonBtn" style="padding:5px 10px; font-size:0.78rem;">⬇ Export JSON</button>
         </div>
@@ -230,14 +245,24 @@
     </div>
 
     <footer>
-      <div>Market &amp; Onchain Pool Data powered by <a href="https://www.coingecko.com/en/api" target="_blank"><strong>CoinGecko API</strong></a> · Solana Mainnet RPC &amp; Jupiter Quote Verification</div>
+      <div>Data by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer"><strong>CoinGecko API</strong></a> · Solana Mainnet RPC &amp; Jupiter Quote Verification</div>
       <div>Built for <strong>Superteam × CoinGecko Long Tail Hackathon</strong> (Trading &amp; Financial Markets)</div>
     </footer>
   </div>
 
   <script>
     let lastAnalysis = null;
+    let isAnalyzing = false;
     const decisionLog = [];
+
+    function escHtml(val) {
+      return String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
 
     function fmtUsd(n) {
       if (n == null || !Number.isFinite(n)) return "--";
@@ -248,12 +273,11 @@
     }
 
     function highlightJson(obj) {
-      const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-      const raw = esc(JSON.stringify(obj, null, 2));
+      const raw = escHtml(JSON.stringify(obj, null, 2));
       return raw.replace(
-        /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
+        /(&quot;(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\&]|&(?!quot;))*&quot;(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
         (m) => {
-          if (/^"/.test(m)) {
+          if (/^&quot;/.test(m)) {
             if (/:$/.test(m)) return `<span class="jk">${m}</span>`;
             if (m.includes("SAFE_TO_EXECUTE")) return `<span class="jok">${m}</span>`;
             if (m.includes("CAUTION_REDUCE_SIZE")) return `<span class="jwarn">${m}</span>`;
@@ -264,6 +288,58 @@
           return `<span class="jn">${m}</span>`;
         }
       );
+    }
+
+    function updateJupiterGuardrail(analysis) {
+      const btn = document.getElementById("jupSwapBtn");
+      if (!analysis) {
+        btn.className = "btn sec";
+        btn.disabled = true;
+        btn.textContent = "Jupiter Guardrail: --";
+        btn.onclick = null;
+        return;
+      }
+      const rk = analysis.risk;
+      const mint = analysis.token.mint;
+      const safeUsd = Math.min(rk.positionSizing.requestedOrderUsd, rk.positionSizing.recommendedPositionUsd);
+      if (rk.verdict === "BLOCKED_HIGH_RISK" || safeUsd <= 0) {
+        btn.className = "btn blocked";
+        btn.disabled = true;
+        btn.textContent = "🛑 Swap Blocked by Guardrail";
+        btn.onclick = null;
+        return;
+      }
+      const url = `https://jup.ag/swap/USDC-${encodeURIComponent(mint)}?inAmount=${encodeURIComponent(safeUsd.toFixed(2))}`;
+      btn.disabled = false;
+      if (rk.verdict === "SAFE_TO_EXECUTE") {
+        btn.className = "btn safe";
+        btn.textContent = `Execute $${safeUsd.toFixed(0)} on Jupiter →`;
+      } else {
+        btn.className = "btn caution";
+        btn.textContent = `Swap Safe Cap ($${safeUsd.toFixed(0)}) on Jupiter →`;
+      }
+      btn.onclick = () => window.open(url, "_blank", "noopener,noreferrer");
+    }
+
+    function resetAnalysisUiOnError(msg) {
+      lastAnalysis = null;
+      const banner = document.getElementById("verdictBanner");
+      banner.className = "verdict-banner err";
+      document.getElementById("verdictTitle").textContent = "Analysis error: " + msg;
+      document.getElementById("verdictSub").textContent = "No valid token data loaded. Previous token state cleared to prevent stale logging.";
+      document.getElementById("riskScoreChip").textContent = "-- / 100";
+      document.getElementById("tokenTitle").textContent = "Token Risk & Execution Breakdown";
+      document.getElementById("jupPill").textContent = "Jupiter Quote: --";
+      document.getElementById("kpiPrice").textContent = "--";
+      document.getElementById("kpiLiq").textContent = "--";
+      document.getElementById("kpiVol").textContent = "--";
+      document.getElementById("kpiSafeCap").textContent = "--";
+      document.getElementById("chartMeta").textContent = "--";
+      document.getElementById("ohlcvSvg").innerHTML = `<text x="16" y="100" fill="#f87171" font-size="13">No chart data available for this request.</text>`;
+      document.getElementById("poolsBody").innerHTML = `<tr><td colspan="5" style="color:var(--muted);">No pool data available.</td></tr>`;
+      document.getElementById("flagsBox").innerHTML = `<div class="flag HIGH"><strong>ANALYSIS_FAILED</strong><span>${escHtml(msg)}</span></div>`;
+      document.getElementById("auditJsonBox").innerHTML = highlightJson({ error: msg, loggedDecisionsCount: decisionLog.length });
+      updateJupiterGuardrail(null);
     }
 
     function renderChart(ohlcv) {
@@ -291,7 +367,6 @@
       const stroke = up ? "#22c55e" : "#ef4444";
       const fillGradId = up ? "gradUp" : "gradDown";
 
-      // Y-axis gridlines & labels (4 ticks)
       let gridHtml = "";
       for (let g = 0; g <= 3; g++) {
         const frac = g / 3;
@@ -301,7 +376,6 @@
         gridHtml += `<text x="${padL - 6}" y="${(y + 3.5).toFixed(1)}" fill="#94a3b8" font-size="10" text-anchor="end" font-family="ui-monospace,monospace">${fmtUsd(priceVal)}</text>`;
       }
 
-      // X-axis time labels (5 evenly spaced timestamps)
       const fmtTime = (ts) => {
         const d = new Date(ts * 1000);
         return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:00`;
@@ -314,7 +388,6 @@
         xTicksHtml += `<text x="${x.toFixed(1)}" y="${H - 8}" fill="#94a3b8" font-size="10" text-anchor="${t === 0 ? "start" : t === tickCount - 1 ? "end" : "middle"}" font-family="ui-monospace,monospace">${fmtTime(ohlcv[idx].ts)}</text>`;
       }
 
-      // Volume bars along bottom 20%
       const volBaseY = padT + plotH;
       const volMaxH = plotH * 0.18;
       const barW = Math.max(2, (plotW / ohlcv.length) * 0.65);
@@ -325,7 +398,6 @@
         return `<rect x="${x.toFixed(1)}" y="${(volBaseY - h).toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" fill="${color}" />`;
       }).join("");
 
-      // Price polyline & area polygon
       const pts = ohlcv.map((c, i) => `${xAt(i).toFixed(1)},${yAt(c.close).toFixed(1)}`).join(" ");
       const areaPts = `${padL},${(padT + plotH * 0.78).toFixed(1)} ${pts} ${(W - padR).toFixed(1)},${(padT + plotH * 0.78).toFixed(1)}`;
 
@@ -389,8 +461,8 @@
         }
         tbody.innerHTML = j.pools.map((p) => {
           const chgColor = p.priceChange24hPct >= 0 ? "#4ade80" : "#f87171";
-          return `<tr class="pool-row" data-mint="${p.mint}">
-            <td><strong>${p.name}</strong><div style="font-size:0.72rem;color:var(--muted);">${p.dex}</div></td>
+          return `<tr class="pool-row" data-mint="${escHtml(p.mint)}">
+            <td><strong>${escHtml(p.name)}</strong><div style="font-size:0.72rem;color:var(--muted);">${escHtml(p.dex)}</div></td>
             <td class="mono">${fmtUsd(p.reserveUsd)}</td>
             <td class="mono">${fmtUsd(p.volume24hUsd)}</td>
             <td class="mono" style="color:${chgColor};">${p.priceChange24hPct >= 0 ? "+" : ""}${p.priceChange24hPct.toFixed(1)}%</td>
@@ -407,22 +479,28 @@
           analyzeCurrent();
         }
       } catch (e) {
-        tbody.innerHTML = `<tr><td colspan="4" style="color:#f87171;">Error: ${e.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="4" style="color:#f87171;">Error: ${escHtml(e.message)}</td></tr>`;
       }
     }
 
     async function analyzeCurrent() {
+      if (isAnalyzing) return;
       const mint = document.getElementById("mintInput").value.trim();
       const orderUsd = Number(document.getElementById("orderUsd").value || 1000);
       const accountUsd = Number(document.getElementById("accountUsd").value || 5000);
       const riskPct = Number(document.getElementById("riskPct").value || 2);
       if (!mint) return;
 
+      const btn = document.getElementById("analyzeBtn");
+      isAnalyzing = true;
+      btn.disabled = true;
+      btn.textContent = "Analyzing...";
       document.getElementById("verdictTitle").textContent = `Analyzing ${mint.slice(0, 8)}... via CoinGecko Onchain API & Jupiter...`;
+
       try {
         const r = await fetch(`/api/analyze?mint=${encodeURIComponent(mint)}&orderUsd=${orderUsd}&accountUsd=${accountUsd}&riskPct=${riskPct}`);
         const d = await r.json();
-        if (d.error) throw new Error(d.error);
+        if (!r.ok || d.error) throw new Error(d.error || `HTTP ${r.status}`);
         lastAnalysis = d;
 
         const rk = d.risk;
@@ -433,6 +511,7 @@
         document.getElementById("verdictSub").textContent =
           `Requested $${orderUsd} vs Safe Cap $${rk.positionSizing.recommendedPositionUsd} · Implied 2σ Stop: ${rk.positionSizing.impliedStopLossPct}% · Source: ${d.apiSource}`;
         document.getElementById("riskScoreChip").textContent = `${rk.riskScore} / 100`;
+        updateJupiterGuardrail(d);
 
         document.getElementById("tokenTitle").textContent = `${d.token.name} (${d.token.symbol}) — Risk & Execution`;
         document.getElementById("kpiPrice").textContent = fmtUsd(d.token.priceUsd);
@@ -451,7 +530,7 @@
         const pb = document.getElementById("poolsBody");
         pb.innerHTML = (rk.poolExecutions || []).map((p, idx) => `
           <tr>
-            <td>${idx === 0 ? "⭐ " : ""}<strong>${p.dex}</strong> <span style="color:var(--muted);">${p.name}</span></td>
+            <td>${idx === 0 ? "⭐ " : ""}<strong>${escHtml(p.dex)}</strong> <span style="color:var(--muted);">${escHtml(p.name)}</span></td>
             <td class="mono">${fmtUsd(p.reserveUsd)}</td>
             <td class="mono">${p.priceImpactPct}%</td>
             <td class="mono" style="color:${p.totalSlippagePct >= 3 ? "#f87171" : p.totalSlippagePct >= 1 ? "#fbbf24" : "#4ade80"};">${p.totalSlippagePct}%</td>
@@ -461,7 +540,7 @@
 
         const fb = document.getElementById("flagsBox");
         fb.innerHTML = rk.flags.length
-          ? rk.flags.map((f) => `<div class="flag ${f.severity}"><strong>${f.code}</strong><span>${f.detail}</span></div>`).join("")
+          ? rk.flags.map((f) => `<div class="flag ${escHtml(f.severity)}"><strong>${escHtml(f.code)}</strong><span>${escHtml(f.detail)}</span></div>`).join("")
           : `<div class="flag" style="border-color:#22c55e55;color:#86efac;"><strong>ALL_GUARDRAILS_PASSED</strong><span>Liquidity, slippage, FDV/Liq, and volatility within safe bounds.</span></div>`;
 
         document.getElementById("auditJsonBox").innerHTML = highlightJson({
@@ -475,7 +554,11 @@
           loggedDecisionsCount: decisionLog.length,
         });
       } catch (e) {
-        document.getElementById("verdictTitle").textContent = "Analysis error: " + e.message;
+        resetAnalysisUiOnError(e.message || "Unknown error");
+      } finally {
+        isAnalyzing = false;
+        btn.disabled = false;
+        btn.textContent = "Analyze Risk →";
       }
     }
 

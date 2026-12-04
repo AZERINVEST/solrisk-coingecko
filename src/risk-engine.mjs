@@ -3,6 +3,19 @@
  * Designed specifically for Solana long-tail pools powered by CoinGecko Onchain API.
  */
 
+// Canonical Solana base/infrastructure mints where top-10 holders are DEX vaults,
+// staking pools, bridges, or custodians rather than retail whale wallets.
+const KNOWN_INFRASTRUCTURE_MINTS = new Set([
+  "So11111111111111111111111111111111111111112", // wSOL
+  "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", // USDC
+  "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB", // USDT
+  "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij", // cbBTC
+  "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKrvP3HXbXK4", // JUP
+  "mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So", // mSOL
+  "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn", // jitoSOL
+  "7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs", // WETH
+]);
+
 export function computeOhlcvMetrics(ohlcv) {
   if (!Array.isArray(ohlcv) || ohlcv.length < 3) {
     return {
@@ -52,9 +65,10 @@ export function computeOhlcvMetrics(ohlcv) {
 }
 
 /**
- * Constant-product AMM price impact estimator:
+ * Constant-product AMM price impact estimator (x*y=k approximation):
  * Reserve on one side R = reserveUsd / 2.
- * Impact = orderUsd / (R + orderUsd) + poolFee (0.30% default).
+ * Impact = orderUsd / (R + orderUsd) + assumed poolFee (0.30% default).
+ * Note: CLMM pools (Orca/Meteora/Raydium CLMM) can charge 0.01%-0.05%; cross-check with Jupiter Quote.
  */
 export function estimatePoolExecution(pool, orderUsd, feeBps = 30) {
   const reserveUsd = Math.max(0, Number(pool.reserveUsd || 0));
@@ -104,12 +118,19 @@ export function evaluateTokenRisk({
 
   const bestPool = poolExecutions[0] || null;
   const bestReserveUsd = bestPool?.reserveUsd ?? token.totalReserveUsd ?? 0;
-  const fdvToLiq = bestReserveUsd > 0 && token.fdvUsd > 0 ? token.fdvUsd / bestReserveUsd : null;
-  const volToLiq = bestReserveUsd > 0 && token.volume24hUsd > 0 ? token.volume24hUsd / bestReserveUsd : null;
+
+  // Use aggregate token liquidity across pools when normalizing token-wide FDV and 24h volume
+  const sumPoolsReserveUsd = topPools.reduce((sum, p) => sum + Math.max(0, Number(p.reserveUsd || 0)), 0);
+  const aggregateLiquidityUsd = Math.max(Number(token.totalReserveUsd || 0), sumPoolsReserveUsd, bestReserveUsd);
+
+  const fdvToLiq = aggregateLiquidityUsd > 0 && token.fdvUsd > 0 ? token.fdvUsd / aggregateLiquidityUsd : null;
+  const volToLiq = aggregateLiquidityUsd > 0 && token.volume24hUsd > 0 ? token.volume24hUsd / aggregateLiquidityUsd : null;
 
   const buys = recentTrades.filter((t) => t.kind === "buy").length;
   const sells = recentTrades.filter((t) => t.kind === "sell").length;
   const buyRatioPct = buys + sells > 0 ? Number(((buys / (buys + sells)) * 100).toFixed(1)) : 50;
+
+  const isInfraMint = KNOWN_INFRASTRUCTURE_MINTS.has(token.mint);
 
   // Transparent weighted penalty model (0 = safest, 100 = extreme risk)
   const flags = [];
@@ -125,39 +146,49 @@ export function evaluateTokenRisk({
 
   if (bestPool && bestPool.totalSlippagePct >= 3.0) {
     score += 25;
-    flags.push({ code: "HIGH_SLIPPAGE_IMPACT", severity: "HIGH", detail: `$${orderUsd} order incurs ${bestPool.totalSlippagePct}% estimated slippage` });
+    flags.push({ code: "HIGH_SLIPPAGE_IMPACT", severity: "HIGH", detail: `$${orderUsd} order incurs ${bestPool.totalSlippagePct}% est. slippage (x·y=k)` });
   } else if (bestPool && bestPool.totalSlippagePct >= 1.0) {
     score += 10;
-    flags.push({ code: "ELEVATED_SLIPPAGE", severity: "MEDIUM", detail: `$${orderUsd} order incurs ${bestPool.totalSlippagePct}% estimated slippage` });
+    flags.push({ code: "ELEVATED_SLIPPAGE", severity: "MEDIUM", detail: `$${orderUsd} order incurs ${bestPool.totalSlippagePct}% est. slippage (x·y=k)` });
   }
 
   if (fdvToLiq !== null && fdvToLiq > 25) {
     score += 15;
-    flags.push({ code: "HIGH_FDV_TO_LIQ", severity: "HIGH", detail: `FDV/Liquidity ratio ${fdvToLiq.toFixed(1)}x (>25x thin float risk)` });
+    flags.push({ code: "HIGH_FDV_TO_LIQ", severity: "HIGH", detail: `FDV/Total Liquidity ratio ${fdvToLiq.toFixed(1)}x (>25x thin float risk)` });
   } else if (fdvToLiq !== null && fdvToLiq > 10) {
     score += 7;
-    flags.push({ code: "ELEVATED_FDV_TO_LIQ", severity: "MEDIUM", detail: `FDV/Liquidity ratio ${fdvToLiq.toFixed(1)}x` });
+    flags.push({ code: "ELEVATED_FDV_TO_LIQ", severity: "MEDIUM", detail: `FDV/Total Liquidity ratio ${fdvToLiq.toFixed(1)}x` });
   }
 
-  if (ohlcvMetrics.annualizedVolPct > 180) {
+  if (ohlcvMetrics.annualizedVolPct > 250) {
     score += 20;
     flags.push({ code: "EXTREME_VOLATILITY", severity: "HIGH", detail: `48h realized volatility ${ohlcvMetrics.annualizedVolPct}% annualized` });
-  } else if (ohlcvMetrics.annualizedVolPct > 90) {
+  } else if (ohlcvMetrics.annualizedVolPct > 150) {
     score += 10;
     flags.push({ code: "HIGH_VOLATILITY", severity: "MEDIUM", detail: `48h realized volatility ${ohlcvMetrics.annualizedVolPct}% annualized` });
   }
 
-  if (token.top10HolderPct !== null && token.top10HolderPct >= 50) {
-    score += 20;
-    flags.push({ code: "CONCENTRATED_HOLDERS", severity: "HIGH", detail: `Top 10 holders own ${token.top10HolderPct}% of supply` });
-  } else if (token.top10HolderPct !== null && token.top10HolderPct >= 30) {
-    score += 8;
-    flags.push({ code: "MODERATE_CONCENTRATION", severity: "MEDIUM", detail: `Top 10 holders own ${token.top10HolderPct}% of supply` });
+  if (token.top10HolderPct !== null && Number.isFinite(Number(token.top10HolderPct))) {
+    const pct = Number(token.top10HolderPct);
+    const pctLabel = `${pct.toFixed(1)}%`;
+    if (isInfraMint && pct >= 30) {
+      flags.push({
+        code: "INFRASTRUCTURE_HOLDERS",
+        severity: "INFO",
+        detail: `Top 10 holders own ${pctLabel} (includes DEX pools, staking & custodians — no penalty)`,
+      });
+    } else if (pct >= 50) {
+      score += 20;
+      flags.push({ code: "CONCENTRATED_HOLDERS", severity: "HIGH", detail: `Top 10 holders own ${pctLabel} of supply` });
+    } else if (pct >= 30) {
+      score += 8;
+      flags.push({ code: "MODERATE_CONCENTRATION", severity: "MEDIUM", detail: `Top 10 holders own ${pctLabel} of supply` });
+    }
   }
 
   if (volToLiq !== null && volToLiq > 25) {
     score += 10;
-    flags.push({ code: "WASH_VOLUME_ANOMALY", severity: "MEDIUM", detail: `24h Vol/Liq ratio ${volToLiq.toFixed(1)}x (possible wash/bot churn)` });
+    flags.push({ code: "WASH_VOLUME_ANOMALY", severity: "MEDIUM", detail: `24h Vol/Total Liq ratio ${volToLiq.toFixed(1)}x (possible wash/bot churn)` });
   }
 
   score = Math.min(100, Math.round(score));
@@ -184,6 +215,7 @@ export function evaluateTokenRisk({
     flags,
     ratios: {
       bestPoolReserveUsd: Number(bestReserveUsd.toFixed(2)),
+      aggregateLiquidityUsd: Number(aggregateLiquidityUsd.toFixed(2)),
       fdvToLiquidity: fdvToLiq !== null ? Number(fdvToLiq.toFixed(2)) : null,
       volume24hToLiquidity: volToLiq !== null ? Number(volToLiq.toFixed(2)) : null,
       recentBuyRatioPct: buyRatioPct,

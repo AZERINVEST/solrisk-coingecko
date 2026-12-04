@@ -142,7 +142,8 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, { "content-type": mime });
     fs.createReadStream(safePath).pipe(res);
   } catch (err) {
-    sendJson(res, 500, { error: err.message || "Internal server error" });
+    const status = Number.isInteger(err?.status) && err.status >= 400 && err.status < 600 ? err.status : 500;
+    sendJson(res, status, { error: err.message || "Internal server error" });
   }
 });
 
