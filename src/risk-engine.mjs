@@ -94,6 +94,7 @@ export function estimatePoolExecution(pool, orderUsd, feeBps = 30) {
     poolAddress: pool.poolAddress,
     dex: pool.dex,
     name: pool.name,
+    isDirectRoute: pool.isDirectRoute !== false,
     reserveUsd: Number(reserveUsd.toFixed(2)),
     priceImpactPct: Number(impactPct.toFixed(3)),
     feePct: Number(feePct.toFixed(2)),
@@ -114,7 +115,10 @@ export function evaluateTokenRisk({
   const ohlcvMetrics = computeOhlcvMetrics(ohlcv);
   const poolExecutions = topPools
     .map((p) => estimatePoolExecution(p, orderUsd))
-    .sort((a, b) => a.totalSlippagePct - b.totalSlippagePct);
+    .sort((a, b) => {
+      if (a.isDirectRoute !== b.isDirectRoute) return a.isDirectRoute ? -1 : 1;
+      return a.totalSlippagePct - b.totalSlippagePct;
+    });
 
   const bestPool = poolExecutions[0] || null;
   const bestReserveUsd = bestPool?.reserveUsd ?? token.totalReserveUsd ?? 0;

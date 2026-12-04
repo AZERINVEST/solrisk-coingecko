@@ -38,9 +38,10 @@ All API calls run server-side in [`src/coingecko-client.mjs`](src/coingecko-clie
 
 ## 📐 Transparent Risk & Execution Math (`src/risk-engine.mjs`)
 - **Annualized Realized Volatility:** $\sigma_{\text{ann}} = \text{std}(\ln(C_t / C_{t-1})) \cdot \sqrt{8760} \cdot 100$
-- **Constant-Product AMM Price Impact:** For one-sided reserve $R = \text{Reserve}_{\text{USD}} / 2$ and order size $Q$: $\text{Impact} = \frac{Q}{R + Q} \cdot 100\% + \text{Fee}$
-- **Composite Risk Score (`0–100`):** Weighted penalties for thin liquidity (`<$50k`), high slippage (`>=3%`), high FDV/Liquidity (`>25x`), extreme volatility (`>180%`), top-10 holder concentration (`>=50%`), and wash-volume ratios (`>25x`).
-- **Fixed-Risk Position Sizer:** Caps position size by both volatility-implied $2\sigma$ stop-loss risk budget and $1\%$ of best-pool liquidity (forces `$0` / `BLOCKED_HIGH_RISK` when score `>= 70`).
+- **Constant-Product AMM Price Impact (Conservative Upper Bound):** For one-sided reserve $R = \text{Reserve}_{\text{USD}} / 2$ and order size $Q$: $\text{Impact} = \frac{Q}{R + Q} \cdot 100\% + 0.30\%$ assumed fee (CLMM pools can charge `0.01%–0.05%`, cross-checked against live Jupiter Quote).
+- **Aggregate Liquidity Normalization:** Token-wide `FDV / Liquidity` and `24h Vol / Liquidity` use aggregate multi-pool liquidity (`totalReserveUsd`) rather than a single pool, avoiding false wash-volume flags on multi-venue blue chips like SOL.
+- **Composite Risk Score (`0–100`):** Weighted penalties for thin liquidity (`<$50k`), high slippage (`>=3%`), high FDV/Total Liquidity (`>25x`), high/extreme 48h volatility (`>150%` / `>250%`), top-10 holder concentration (`>=50%`, with canonical infrastructure/DEX-vault assets like wSOL/USDC/cbBTC flagged as informational), and wash-volume ratios (`>25x`).
+- **Fixed-Risk Position Sizer & Jupiter Guardrail:** Caps position size by both volatility-implied $2\sigma$ stop-loss risk budget and $1\%$ of best-pool liquidity (forces `$0` / `BLOCKED_HIGH_RISK` and disables the Jupiter execution button when score `>= 70`).
 
 ---
 

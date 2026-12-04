@@ -152,10 +152,19 @@ export async function getSolanaTokenFullData(mint) {
   const infoAttr = infoRes.data?.data?.attributes || {};
   const rawPools = Array.isArray(poolsRes.data?.data) ? poolsRes.data.data : [];
 
+  const DIRECT_QUOTE_MINTS = new Set([
+    "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", // USDC
+    "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB", // USDT
+    "So11111111111111111111111111111111111111112",  // wSOL
+  ]);
+
   const allPools = rawPools.map((p) => {
     const a = p.attributes || {};
     const baseId = (p.relationships?.base_token?.data?.id || "").replace(/^solana_/, "");
+    const quoteId = (p.relationships?.quote_token?.data?.id || "").replace(/^solana_/, "");
     const isBase = baseId.toLowerCase() === cleanMint.toLowerCase();
+    const counterpartyMint = isBase ? quoteId : baseId;
+    const isDirectRoute = DIRECT_QUOTE_MINTS.has(counterpartyMint) && counterpartyMint.toLowerCase() !== cleanMint.toLowerCase();
     const tokenPriceInPool = isBase
       ? Number(a.base_token_price_usd || 0)
       : Number(a.quote_token_price_usd || 0);
@@ -164,6 +173,7 @@ export async function getSolanaTokenFullData(mint) {
       name: a.name,
       dex: p.relationships?.dex?.data?.id || "solana-dex",
       isBase,
+      isDirectRoute,
       priceUsd: tokenPriceInPool,
       reserveUsd: Number(a.reserve_in_usd || 0),
       volume24hUsd: Number(a.volume_usd?.h24 || 0),
@@ -174,9 +184,12 @@ export async function getSolanaTokenFullData(mint) {
     };
   });
 
-  // Apply unified spoof/anomaly filter and rank venues by real 24h trading volume
+  // Apply unified spoof/anomaly filter, prioritize direct USDC/USDT/SOL pairs, then rank by real 24h volume
   const sanePools = allPools.filter(isSanePool);
-  const poolList = (sanePools.length > 0 ? sanePools : allPools).sort((a, b) => b.volume24hUsd - a.volume24hUsd);
+  const poolList = (sanePools.length > 0 ? sanePools : allPools).sort((a, b) => {
+    if (a.isDirectRoute !== b.isDirectRoute) return a.isDirectRoute ? -1 : 1;
+    return b.volume24hUsd - a.volume24hUsd;
+  });
   const topPools = poolList.slice(0, 6);
 
   const primaryPool = topPools[0] || null;

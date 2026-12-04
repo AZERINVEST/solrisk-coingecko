@@ -12,6 +12,26 @@ const PORT = Number(process.env.PORT || 3080);
 const SOLANA_RPC = process.env.SOLANA_RPC_URL || "https://api.mainnet-beta.solana.com";
 const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 
+// Lightweight 30s TTL cache for Solana RPC wallet lookups & Jupiter quotes
+const AUX_CACHE_TTL_MS = 30_000;
+const auxCache = new Map();
+function getAuxCache(key) {
+  const hit = auxCache.get(key);
+  if (!hit) return null;
+  if (Date.now() > hit.expiresAt) {
+    auxCache.delete(key);
+    return null;
+  }
+  return hit.value;
+}
+function setAuxCache(key, value) {
+  if (auxCache.size > 150) {
+    const oldest = auxCache.keys().next().value;
+    if (oldest) auxCache.delete(oldest);
+  }
+  auxCache.set(key, { value, expiresAt: Date.now() + AUX_CACHE_TTL_MS });
+}
+
 function sendJson(res, status, payload) {
   res.writeHead(status, {
     "content-type": "application/json; charset=utf-8",
@@ -21,6 +41,10 @@ function sendJson(res, status, payload) {
 }
 
 async function fetchSolanaWalletBalances(address) {
+  const cacheKey = `wallet:${address}`;
+  const cached = getAuxCache(cacheKey);
+  if (cached) return cached;
+
   const rpcCall = async (method, params) => {
     const r = await fetch(SOLANA_RPC, {
       method: "POST",
@@ -43,18 +67,24 @@ async function fetchSolanaWalletBalances(address) {
   for (const acc of usdcRes?.value || []) {
     usdc += Number(acc.account?.data?.parsed?.info?.tokenAmount?.uiAmount || 0);
   }
-  return { address, sol, usdc: Number(usdc.toFixed(2)), rpc: SOLANA_RPC };
+  const payload = { address, sol, usdc: Number(usdc.toFixed(2)), rpc: SOLANA_RPC };
+  setAuxCache(cacheKey, payload);
+  return payload;
 }
 
 async function fetchJupiterQuote(outputMint, usdcAmount) {
   if (!outputMint || outputMint === USDC_MINT || usdcAmount <= 0) return null;
+  const cacheKey = `jup:${outputMint}:${Math.round(usdcAmount)}`;
+  const cached = getAuxCache(cacheKey);
+  if (cached) return cached;
+
   const atomicUsdc = Math.round(usdcAmount * 1e6);
   const url = `https://lite-api.jup.ag/swap/v1/quote?inputMint=${USDC_MINT}&outputMint=${encodeURIComponent(outputMint)}&amount=${atomicUsdc}&slippageBps=100`;
   try {
     const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
     if (!r.ok) return null;
     const q = await r.json();
-    return {
+    const payload = {
       inputMint: USDC_MINT,
       outputMint,
       inAmountUsdc: usdcAmount,
@@ -62,6 +92,8 @@ async function fetchJupiterQuote(outputMint, usdcAmount) {
       priceImpactPct: Number((Number(q.priceImpactPct || 0) * 100).toFixed(3)),
       routeHops: Array.isArray(q.routePlan) ? q.routePlan.map((p) => p.swapInfo?.label || "AMM") : [],
     };
+    setAuxCache(cacheKey, payload);
+    return payload;
   } catch {
     return null;
   }

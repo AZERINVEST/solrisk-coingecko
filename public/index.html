@@ -530,7 +530,7 @@
         const pb = document.getElementById("poolsBody");
         pb.innerHTML = (rk.poolExecutions || []).map((p, idx) => `
           <tr>
-            <td>${idx === 0 ? "⭐ " : ""}<strong>${escHtml(p.dex)}</strong> <span style="color:var(--muted);">${escHtml(p.name)}</span></td>
+            <td>${idx === 0 ? "⭐ " : ""}<strong>${escHtml(p.dex)}</strong> <span style="color:var(--muted);">${escHtml(p.name)}</span>${p.isDirectRoute === false ? ' <span style="font-size:0.68rem;padding:1px 5px;border-radius:4px;border:1px solid #f59e0b55;color:#fbbf24;">Cross-pair</span>' : ""}</td>
             <td class="mono">${fmtUsd(p.reserveUsd)}</td>
             <td class="mono">${p.priceImpactPct}%</td>
             <td class="mono" style="color:${p.totalSlippagePct >= 3 ? "#f87171" : p.totalSlippagePct >= 1 ? "#fbbf24" : "#4ade80"};">${p.totalSlippagePct}%</td>
